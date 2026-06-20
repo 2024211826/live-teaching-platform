@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduLiveRecordMapper">
+
+    <resultMap type="EduLiveRecord" id="EduLiveRecordResult">
+        <result property="recordId"      column="record_id"      />
+        <result property="roomId"        column="room_id"        />
+        <result property="roomName"      column="room_name"      />
+        <result property="studentId"     column="student_id"     />
+        <result property="studentName"   column="student_name"   />
+        <result property="userId"        column="user_id"        />
+        <result property="joinTime"      column="join_time"      />
+        <result property="leaveTime"     column="leave_time"     />
+        <result property="watchDuration" column="watch_duration" />
+        <result property="deviceType"    column="device_type"    />
+        <result property="ipAddress"     column="ip_address"     />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectEduLiveRecordVo">
+        select r.record_id, r.room_id, lr.room_name, r.student_id, s.real_name as student_name,
+               r.user_id, r.join_time, r.leave_time, r.watch_duration, r.device_type,
+               r.ip_address, r.create_time
+        from edu_live_record r
+        left join edu_live_room lr on r.room_id = lr.room_id
+        left join edu_student s on r.student_id = s.student_id
+    </sql>
+
+    <select id="selectEduLiveRecordList" parameterType="EduLiveRecord" resultMap="EduLiveRecordResult">
+        <include refid="selectEduLiveRecordVo"/>
+        <where>
+            <if test="roomId != null">and r.room_id = #{roomId}</if>
+            <if test="studentId != null">and r.student_id = #{studentId}</if>
+            <if test="userId != null">and r.user_id = #{userId}</if>
+            <if test="deviceType != null and deviceType != ''">and r.device_type = #{deviceType}</if>
+            <if test="params.beginJoinTime != null and params.beginJoinTime != ''">and r.join_time &gt;= #{params.beginJoinTime}</if>
+            <if test="params.endJoinTime != null and params.endJoinTime != ''">and r.join_time &lt;= #{params.endJoinTime}</if>
+        </where>
+        order by r.join_time desc, r.record_id desc
+    </select>
+
+    <select id="selectEduLiveRecordByRecordId" parameterType="Long" resultMap="EduLiveRecordResult">
+        <include refid="selectEduLiveRecordVo"/>
+        where r.record_id = #{recordId}
+    </select>
+
+    <select id="selectOpenEduLiveRecord" resultMap="EduLiveRecordResult">
+        <include refid="selectEduLiveRecordVo"/>
+        where r.room_id = #{roomId}
+          and r.leave_time is null
+        <if test="studentId != null">
+          and r.student_id = #{studentId}
+        </if>
+        <if test="userId != null">
+          and r.user_id = #{userId}
+        </if>
+        order by r.join_time desc, r.record_id desc
+        limit 1
+    </select>
+
+    <select id="selectLiveRoomWatchSummary" parameterType="Long" resultType="com.ruoyi.education.domain.vo.live.LiveRoomWatchSummaryVO">
+        select count(1) as recordCount,
+               count(distinct user_id) as userCount,
+               count(distinct student_id) as studentCount,
+               ifnull(sum(watch_duration), 0) as totalWatchDuration
+        from edu_live_record
+        where room_id = #{roomId}
+    </select>
+
+    <insert id="insertEduLiveRecord" parameterType="EduLiveRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into edu_live_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="roomId != null">room_id,</if>
+            <if test="studentId != null">student_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="joinTime != null">join_time,</if>
+            <if test="leaveTime != null">leave_time,</if>
+            <if test="watchDuration != null">watch_duration,</if>
+            <if test="deviceType != null">device_type,</if>
+            <if test="ipAddress != null">ip_address,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="roomId != null">#{roomId},</if>
+            <if test="studentId != null">#{studentId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="joinTime != null">#{joinTime},</if>
+            <if test="leaveTime != null">#{leaveTime},</if>
+            <if test="watchDuration != null">#{watchDuration},</if>
+            <if test="deviceType != null">#{deviceType},</if>
+            <if test="ipAddress != null">#{ipAddress},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduLiveRecord" parameterType="EduLiveRecord">
+        update edu_live_record
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="roomId != null">room_id = #{roomId},</if>
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="joinTime != null">join_time = #{joinTime},</if>
+            <if test="leaveTime != null">leave_time = #{leaveTime},</if>
+            <if test="watchDuration != null">watch_duration = #{watchDuration},</if>
+            <if test="deviceType != null">device_type = #{deviceType},</if>
+            <if test="ipAddress != null">ip_address = #{ipAddress},</if>
+        </trim>
+        where record_id = #{recordId}
+    </update>
+
+    <update id="updateEduLiveRecordLeave" parameterType="EduLiveRecord">
+        update edu_live_record
+        set leave_time = #{leaveTime}, watch_duration = #{watchDuration}
+        where record_id = #{recordId}
+    </update>
+
+    <delete id="deleteEduLiveRecordByRecordId" parameterType="Long">
+        delete from edu_live_record where record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteEduLiveRecordByRecordIds" parameterType="Long">
+        delete from edu_live_record where record_id in
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+</mapper>

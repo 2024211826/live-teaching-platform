@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduExamQuestionMapper">
+
+    <resultMap type="EduExamQuestion" id="EduExamQuestionResult">
+        <result property="questionId" column="question_id"/>
+        <result property="examId" column="exam_id"/>
+        <result property="examName" column="exam_name"/>
+        <result property="questionType" column="question_type"/>
+        <result property="questionTitle" column="question_title"/>
+        <result property="options" column="question_options"/>
+        <result property="answer" column="answer"/>
+        <result property="analysis" column="analysis"/>
+        <result property="score" column="score"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <sql id="selectEduExamQuestionVo">
+        select q.question_id, q.exam_id, e.exam_name, q.question_type, q.question_title,
+               q.question_options, q.answer, q.analysis, q.score, q.sort_order, q.status,
+               q.create_by, q.create_time, q.update_by, q.update_time, q.remark
+        from edu_exam_question q
+        left join edu_exam e on q.exam_id = e.exam_id
+    </sql>
+
+    <select id="selectEduExamQuestionList" parameterType="EduExamQuestion" resultMap="EduExamQuestionResult">
+        <include refid="selectEduExamQuestionVo"/>
+        <where>
+            <if test="examId != null">and q.exam_id = #{examId}</if>
+            <if test="questionType != null and questionType != ''">and q.question_type = #{questionType}</if>
+            <if test="questionTitle != null and questionTitle != ''">and q.question_title like concat('%', #{questionTitle}, '%')</if>
+            <if test="status != null and status != ''">and q.status = #{status}</if>
+        </where>
+        order by q.exam_id asc, q.sort_order asc, q.question_id asc
+    </select>
+
+    <select id="selectEduExamQuestionByQuestionId" parameterType="Long" resultMap="EduExamQuestionResult">
+        <include refid="selectEduExamQuestionVo"/>
+        where q.question_id = #{questionId}
+    </select>
+
+    <select id="selectExamIdsByQuestionIds" parameterType="Long" resultType="Long">
+        select distinct exam_id
+        from edu_exam_question
+        where question_id in
+        <foreach item="questionId" collection="array" open="(" separator="," close=")">
+            #{questionId}
+        </foreach>
+    </select>
+
+    <insert id="insertEduExamQuestion" parameterType="EduExamQuestion" useGeneratedKeys="true" keyProperty="questionId">
+        insert into edu_exam_question
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="examId != null">exam_id,</if>
+            <if test="questionType != null and questionType != ''">question_type,</if>
+            <if test="questionTitle != null and questionTitle != ''">question_title,</if>
+            <if test="options != null">question_options,</if>
+            <if test="answer != null">answer,</if>
+            <if test="analysis != null">analysis,</if>
+            <if test="score != null">score,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="examId != null">#{examId},</if>
+            <if test="questionType != null and questionType != ''">#{questionType},</if>
+            <if test="questionTitle != null and questionTitle != ''">#{questionTitle},</if>
+            <if test="options != null">#{options},</if>
+            <if test="answer != null">#{answer},</if>
+            <if test="analysis != null">#{analysis},</if>
+            <if test="score != null">#{score},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduExamQuestion" parameterType="EduExamQuestion">
+        update edu_exam_question
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="examId != null">exam_id = #{examId},</if>
+            <if test="questionType != null and questionType != ''">question_type = #{questionType},</if>
+            <if test="questionTitle != null and questionTitle != ''">question_title = #{questionTitle},</if>
+            <if test="options != null">question_options = #{options},</if>
+            <if test="answer != null">answer = #{answer},</if>
+            <if test="analysis != null">analysis = #{analysis},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where question_id = #{questionId}
+    </update>
+
+    <delete id="deleteEduExamQuestionByQuestionId" parameterType="Long">
+        delete from edu_exam_question where question_id = #{questionId}
+    </delete>
+
+    <delete id="deleteEduExamQuestionByQuestionIds" parameterType="Long">
+        delete from edu_exam_question where question_id in
+        <foreach item="questionId" collection="array" open="(" separator="," close=")">
+            #{questionId}
+        </foreach>
+    </delete>
+</mapper>

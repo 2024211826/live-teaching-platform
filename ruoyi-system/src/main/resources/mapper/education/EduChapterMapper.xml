@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduChapterMapper">
+
+    <resultMap type="EduChapter" id="EduChapterResult">
+        <result property="chapterId"   column="chapter_id"   />
+        <result property="courseId"    column="course_id"    />
+        <result property="courseName"  column="course_name"  />
+        <result property="chapterName" column="chapter_name" />
+        <result property="chapterNo"   column="chapter_no"   />
+        <result property="description" column="description"  />
+        <result property="duration"    column="duration"     />
+        <result property="lessonCount" column="lesson_count" />
+        <result property="isFree"      column="is_free"      />
+        <result property="createTime"  column="create_time"  />
+        <result property="updateTime"  column="update_time"  />
+    </resultMap>
+
+    <sql id="selectEduChapterVo">
+        select ch.chapter_id, ch.course_id, c.course_name, ch.chapter_name, ch.chapter_no,
+               ch.description, ch.duration, ch.lesson_count, ch.is_free, ch.create_time, ch.update_time
+        from edu_chapter ch
+        left join edu_course c on ch.course_id = c.course_id
+    </sql>
+
+    <select id="selectEduChapterList" parameterType="EduChapter" resultMap="EduChapterResult">
+        <include refid="selectEduChapterVo"/>
+        <where>
+            <if test="courseId != null">and ch.course_id = #{courseId}</if>
+            <if test="chapterName != null and chapterName != ''">and ch.chapter_name like concat('%', #{chapterName}, '%')</if>
+            <if test="isFree != null and isFree != ''">and ch.is_free = #{isFree}</if>
+        </where>
+        order by ch.course_id asc, ch.chapter_no asc, ch.chapter_id asc
+    </select>
+
+    <select id="selectEduChapterByChapterId" parameterType="Long" resultMap="EduChapterResult">
+        <include refid="selectEduChapterVo"/>
+        where ch.chapter_id = #{chapterId}
+    </select>
+
+    <select id="selectMaxChapterNo" parameterType="Long" resultType="Integer">
+        select max(chapter_no) from edu_chapter where course_id = #{courseId}
+    </select>
+
+    <insert id="insertEduChapter" parameterType="EduChapter" useGeneratedKeys="true" keyProperty="chapterId">
+        insert into edu_chapter
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">course_id,</if>
+            <if test="chapterName != null and chapterName != ''">chapter_name,</if>
+            <if test="chapterNo != null">chapter_no,</if>
+            <if test="description != null">description,</if>
+            <if test="duration != null">duration,</if>
+            <if test="lessonCount != null">lesson_count,</if>
+            <if test="isFree != null and isFree != ''">is_free,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">#{courseId},</if>
+            <if test="chapterName != null and chapterName != ''">#{chapterName},</if>
+            <if test="chapterNo != null">#{chapterNo},</if>
+            <if test="description != null">#{description},</if>
+            <if test="duration != null">#{duration},</if>
+            <if test="lessonCount != null">#{lessonCount},</if>
+            <if test="isFree != null and isFree != ''">#{isFree},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduChapter" parameterType="EduChapter">
+        update edu_chapter
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="chapterName != null and chapterName != ''">chapter_name = #{chapterName},</if>
+            <if test="chapterNo != null">chapter_no = #{chapterNo},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="lessonCount != null">lesson_count = #{lessonCount},</if>
+            <if test="isFree != null and isFree != ''">is_free = #{isFree},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where chapter_id = #{chapterId}
+    </update>
+
+    <update id="updateChapterNo">
+        update edu_chapter set chapter_no = #{chapterNo}, update_time = sysdate() where chapter_id = #{chapterId}
+    </update>
+
+    <update id="updateLessonCountByChapterId" parameterType="Long">
+        update edu_chapter ch
+        set ch.lesson_count = (select count(1) from edu_lesson l where l.chapter_id = ch.chapter_id),
+            ch.duration = (select ifnull(ceil(sum(ifnull(l.video_duration, 0)) / 60), 0) from edu_lesson l where l.chapter_id = ch.chapter_id),
+            ch.update_time = sysdate()
+        where ch.chapter_id = #{chapterId}
+    </update>
+
+    <delete id="deleteEduChapterByChapterId" parameterType="Long">
+        delete from edu_chapter where chapter_id = #{chapterId}
+    </delete>
+
+    <delete id="deleteEduChapterByChapterIds" parameterType="Long">
+        delete from edu_chapter where chapter_id in
+        <foreach item="chapterId" collection="array" open="(" separator="," close=")">
+            #{chapterId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduVideoWatchRecordMapper">
+
+    <resultMap type="EduVideoWatchRecord" id="EduVideoWatchRecordResult">
+        <result property="watchId"       column="watch_id"       />
+        <result property="videoId"       column="video_id"       />
+        <result property="videoName"     column="video_name"     />
+        <result property="courseId"      column="course_id"      />
+        <result property="courseName"    column="course_name"    />
+        <result property="lessonId"      column="lesson_id"      />
+        <result property="lessonName"    column="lesson_name"    />
+        <result property="studentId"     column="student_id"     />
+        <result property="studentName"   column="student_name"   />
+        <result property="userId"        column="user_id"        />
+        <result property="playTime"      column="play_time"      />
+        <result property="watchDuration" column="watch_duration" />
+        <result property="progress"      column="progress"       />
+        <result property="lastPosition"  column="last_position"  />
+        <result property="isCompleted"   column="is_completed"   />
+        <result property="deviceType"    column="device_type"    />
+        <result property="ipAddress"     column="ip_address"     />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectEduVideoWatchRecordVo">
+        select r.watch_id, r.video_id, v.video_name, r.course_id, c.course_name,
+               r.lesson_id, l.lesson_name, r.student_id, s.real_name as student_name,
+               r.user_id, r.play_time, r.watch_duration, r.progress, r.last_position,
+               r.is_completed, r.device_type, r.ip_address, r.create_time, r.update_time
+        from edu_video_watch_record r
+        left join edu_video v on r.video_id = v.video_id
+        left join edu_course c on r.course_id = c.course_id
+        left join edu_lesson l on r.lesson_id = l.lesson_id
+        left join edu_student s on r.student_id = s.student_id
+    </sql>
+
+    <select id="selectEduVideoWatchRecordList" parameterType="EduVideoWatchRecord" resultMap="EduVideoWatchRecordResult">
+        <include refid="selectEduVideoWatchRecordVo"/>
+        <where>
+            <if test="videoId != null">and r.video_id = #{videoId}</if>
+            <if test="courseId != null">and r.course_id = #{courseId}</if>
+            <if test="lessonId != null">and r.lesson_id = #{lessonId}</if>
+            <if test="studentId != null">and r.student_id = #{studentId}</if>
+            <if test="userId != null">and r.user_id = #{userId}</if>
+            <if test="isCompleted != null and isCompleted != ''">and r.is_completed = #{isCompleted}</if>
+            <if test="deviceType != null and deviceType != ''">and r.device_type = #{deviceType}</if>
+            <if test="params.beginPlayTime != null and params.beginPlayTime != ''">and r.play_time &gt;= #{params.beginPlayTime}</if>
+            <if test="params.endPlayTime != null and params.endPlayTime != ''">and r.play_time &lt;= #{params.endPlayTime}</if>
+        </where>
+        order by r.play_time desc, r.watch_id desc
+    </select>
+
+    <select id="selectEduVideoWatchRecordByWatchId" parameterType="Long" resultMap="EduVideoWatchRecordResult">
+        <include refid="selectEduVideoWatchRecordVo"/>
+        where r.watch_id = #{watchId}
+    </select>
+
+    <select id="selectVideoIdsByWatchIds" parameterType="Long" resultType="java.lang.Long">
+        select distinct video_id
+        from edu_video_watch_record
+        where watch_id in
+        <foreach item="watchId" collection="array" open="(" separator="," close=")">
+            #{watchId}
+        </foreach>
+    </select>
+
+    <select id="selectEduVideoWatchRecordByBiz" resultMap="EduVideoWatchRecordResult">
+        <include refid="selectEduVideoWatchRecordVo"/>
+        where r.video_id = #{videoId}
+        <if test="lessonId != null">and r.lesson_id = #{lessonId}</if>
+        <if test="lessonId == null">and r.lesson_id is null</if>
+        <if test="studentId != null">and r.student_id = #{studentId}</if>
+        <if test="studentId == null">and r.student_id is null</if>
+        <if test="userId != null">and r.user_id = #{userId}</if>
+        <if test="userId == null">and r.user_id is null</if>
+        order by r.watch_id desc
+        limit 1
+    </select>
+
+    <insert id="insertEduVideoWatchRecord" parameterType="EduVideoWatchRecord" useGeneratedKeys="true" keyProperty="watchId">
+        insert into edu_video_watch_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="videoId != null">video_id,</if>
+            <if test="courseId != null">course_id,</if>
+            <if test="lessonId != null">lesson_id,</if>
+            <if test="studentId != null">student_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="playTime != null">play_time,</if>
+            <if test="watchDuration != null">watch_duration,</if>
+            <if test="progress != null">progress,</if>
+            <if test="lastPosition != null">last_position,</if>
+            <if test="isCompleted != null and isCompleted != ''">is_completed,</if>
+            <if test="deviceType != null and deviceType != ''">device_type,</if>
+            <if test="ipAddress != null and ipAddress != ''">ip_address,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="videoId != null">#{videoId},</if>
+            <if test="courseId != null">#{courseId},</if>
+            <if test="lessonId != null">#{lessonId},</if>
+            <if test="studentId != null">#{studentId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="playTime != null">#{playTime},</if>
+            <if test="watchDuration != null">#{watchDuration},</if>
+            <if test="progress != null">#{progress},</if>
+            <if test="lastPosition != null">#{lastPosition},</if>
+            <if test="isCompleted != null and isCompleted != ''">#{isCompleted},</if>
+            <if test="deviceType != null and deviceType != ''">#{deviceType},</if>
+            <if test="ipAddress != null and ipAddress != ''">#{ipAddress},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduVideoWatchRecord" parameterType="EduVideoWatchRecord">
+        update edu_video_watch_record
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="lessonId != null">lesson_id = #{lessonId},</if>
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="playTime != null">play_time = #{playTime},</if>
+            <if test="watchDuration != null">watch_duration = #{watchDuration},</if>
+            <if test="progress != null">progress = #{progress},</if>
+            <if test="lastPosition != null">last_position = #{lastPosition},</if>
+            <if test="isCompleted != null and isCompleted != ''">is_completed = #{isCompleted},</if>
+            <if test="deviceType != null">device_type = #{deviceType},</if>
+            <if test="ipAddress != null">ip_address = #{ipAddress},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where watch_id = #{watchId}
+    </update>
+
+    <delete id="deleteEduVideoWatchRecordByWatchIds" parameterType="Long">
+        delete from edu_video_watch_record where watch_id in
+        <foreach item="watchId" collection="array" open="(" separator="," close=")">
+            #{watchId}
+        </foreach>
+    </delete>
+</mapper>

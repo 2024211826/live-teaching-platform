@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduCourseFavoriteMapper">
+
+    <resultMap type="EduCourseFavorite" id="EduCourseFavoriteResult">
+        <result property="favoriteId"  column="favorite_id" />
+        <result property="studentId"   column="student_id"  />
+        <result property="studentName" column="student_name"/>
+        <result property="courseId"    column="course_id"   />
+        <result property="courseName"  column="course_name" />
+        <result property="courseCode"  column="course_code" />
+        <result property="createTime"  column="create_time" />
+    </resultMap>
+
+    <sql id="selectEduCourseFavoriteVo">
+        select f.favorite_id, f.student_id, s.real_name as student_name,
+               f.course_id, c.course_name, c.course_code, f.create_time
+        from edu_course_favorite f
+        left join edu_student s on f.student_id = s.student_id
+        left join edu_course c on f.course_id = c.course_id
+    </sql>
+
+    <select id="selectEduCourseFavoriteList" parameterType="EduCourseFavorite" resultMap="EduCourseFavoriteResult">
+        <include refid="selectEduCourseFavoriteVo"/>
+        <where>
+            <if test="studentId != null">and f.student_id = #{studentId}</if>
+            <if test="courseId != null">and f.course_id = #{courseId}</if>
+            <if test="courseName != null and courseName != ''">and c.course_name like concat('%', #{courseName}, '%')</if>
+        </where>
+        order by f.create_time desc, f.favorite_id desc
+    </select>
+
+    <select id="selectEduCourseFavoriteByFavoriteId" parameterType="Long" resultMap="EduCourseFavoriteResult">
+        <include refid="selectEduCourseFavoriteVo"/>
+        where f.favorite_id = #{favoriteId}
+    </select>
+
+    <select id="selectEduCourseFavoriteByStudentCourse" resultMap="EduCourseFavoriteResult">
+        <include refid="selectEduCourseFavoriteVo"/>
+        where f.student_id = #{studentId} and f.course_id = #{courseId}
+        limit 1
+    </select>
+
+    <select id="countCourseFavorite" parameterType="Long" resultType="Integer">
+        select count(1) from edu_course_favorite where course_id = #{courseId}
+    </select>
+
+    <insert id="insertEduCourseFavorite" parameterType="EduCourseFavorite" useGeneratedKeys="true" keyProperty="favoriteId">
+        insert into edu_course_favorite
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="studentId != null">student_id,</if>
+            <if test="courseId != null">course_id,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="studentId != null">#{studentId},</if>
+            <if test="courseId != null">#{courseId},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduCourseFavorite" parameterType="EduCourseFavorite">
+        update edu_course_favorite
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where favorite_id = #{favoriteId}
+    </update>
+
+    <delete id="deleteEduCourseFavoriteByFavoriteId" parameterType="Long">
+        delete from edu_course_favorite where favorite_id = #{favoriteId}
+    </delete>
+
+    <delete id="deleteEduCourseFavoriteByFavoriteIds" parameterType="Long">
+        delete from edu_course_favorite where favorite_id in
+        <foreach item="favoriteId" collection="array" open="(" separator="," close=")">
+            #{favoriteId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteEduCourseFavoriteByStudentCourse">
+        delete from edu_course_favorite where student_id = #{studentId} and course_id = #{courseId}
+    </delete>
+</mapper>

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduCourseCommentMapper">
+
+    <resultMap type="EduCourseComment" id="EduCourseCommentResult">
+        <result property="commentId"   column="comment_id"  />
+        <result property="courseId"    column="course_id"   />
+        <result property="courseName"  column="course_name" />
+        <result property="studentId"   column="student_id"  />
+        <result property="studentName" column="student_name"/>
+        <result property="parentId"    column="parent_id"   />
+        <result property="content"     column="content"     />
+        <result property="rating"      column="rating"      />
+        <result property="likeCount"   column="like_count"  />
+        <result property="replyCount"  column="reply_count" />
+        <result property="status"      column="status"      />
+        <result property="createTime"  column="create_time" />
+        <result property="updateTime"  column="update_time" />
+    </resultMap>
+
+    <sql id="selectEduCourseCommentVo">
+        select cm.comment_id, cm.course_id, c.course_name, cm.student_id, s.real_name as student_name,
+               cm.parent_id, cm.content, cm.rating, cm.like_count, cm.reply_count, cm.status,
+               cm.create_time, cm.update_time
+        from edu_course_comment cm
+        left join edu_course c on cm.course_id = c.course_id
+        left join edu_student s on cm.student_id = s.student_id
+    </sql>
+
+    <select id="selectEduCourseCommentList" parameterType="EduCourseComment" resultMap="EduCourseCommentResult">
+        <include refid="selectEduCourseCommentVo"/>
+        <where>
+            <if test="courseId != null">and cm.course_id = #{courseId}</if>
+            <if test="studentId != null">and cm.student_id = #{studentId}</if>
+            <if test="parentId != null">and cm.parent_id = #{parentId}</if>
+            <if test="status != null and status != ''">and cm.status = #{status}</if>
+            <if test="content != null and content != ''">and cm.content like concat('%', #{content}, '%')</if>
+        </where>
+        order by cm.parent_id asc, cm.create_time desc, cm.comment_id desc
+    </select>
+
+    <select id="selectEduCourseCommentByCommentId" parameterType="Long" resultMap="EduCourseCommentResult">
+        <include refid="selectEduCourseCommentVo"/>
+        where cm.comment_id = #{commentId}
+    </select>
+
+    <select id="selectChildCommentIds" parameterType="Long" resultType="java.lang.Long">
+        select comment_id from edu_course_comment where parent_id = #{parentId}
+    </select>
+
+    <insert id="insertEduCourseComment" parameterType="EduCourseComment" useGeneratedKeys="true" keyProperty="commentId">
+        insert into edu_course_comment
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">course_id,</if>
+            <if test="studentId != null">student_id,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="content != null and content != ''">content,</if>
+            <if test="rating != null">rating,</if>
+            <if test="likeCount != null">like_count,</if>
+            <if test="replyCount != null">reply_count,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">#{courseId},</if>
+            <if test="studentId != null">#{studentId},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="content != null and content != ''">#{content},</if>
+            <if test="rating != null">#{rating},</if>
+            <if test="likeCount != null">#{likeCount},</if>
+            <if test="replyCount != null">#{replyCount},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduCourseComment" parameterType="EduCourseComment">
+        update edu_course_comment
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="content != null and content != ''">content = #{content},</if>
+            <if test="rating != null">rating = #{rating},</if>
+            <if test="likeCount != null">like_count = #{likeCount},</if>
+            <if test="replyCount != null">reply_count = #{replyCount},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where comment_id = #{commentId}
+    </update>
+
+    <update id="updateReplyCountByCommentId" parameterType="Long">
+        update edu_course_comment
+        set reply_count = (select count(1) from (select comment_id from edu_course_comment where parent_id = #{commentId}) t),
+            update_time = sysdate()
+        where comment_id = #{commentId}
+    </update>
+
+    <update id="updateLikeCount">
+        update edu_course_comment
+        set like_count = greatest(ifnull(like_count, 0) + #{delta}, 0),
+            update_time = sysdate()
+        where comment_id = #{commentId}
+    </update>
+
+    <update id="updateCommentStatus">
+        update edu_course_comment set status = #{status}, update_time = sysdate() where comment_id = #{commentId}
+    </update>
+
+    <delete id="deleteEduCourseCommentByCommentId" parameterType="Long">
+        delete from edu_course_comment where comment_id = #{commentId}
+    </delete>
+
+    <delete id="deleteEduCourseCommentByCommentIds" parameterType="Long">
+        delete from edu_course_comment where comment_id in
+        <foreach item="commentId" collection="array" open="(" separator="," close=")">
+            #{commentId}
+        </foreach>
+    </delete>
+</mapper>

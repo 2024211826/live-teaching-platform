@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduLiveMuteMapper">
+
+    <resultMap type="EduLiveMute" id="EduLiveMuteResult">
+        <result property="muteId"     column="mute_id"      />
+        <result property="roomId"     column="room_id"      />
+        <result property="roomName"   column="room_name"    />
+        <result property="userId"     column="user_id"      />
+        <result property="studentId"  column="student_id"   />
+        <result property="studentName" column="student_name" />
+        <result property="targetName" column="target_name"  />
+        <result property="muteReason" column="mute_reason"  />
+        <result property="startTime"  column="start_time"   />
+        <result property="endTime"    column="end_time"     />
+        <result property="status"     column="status"       />
+        <result property="createBy"   column="create_by"    />
+        <result property="createTime" column="create_time"  />
+        <result property="updateBy"   column="update_by"    />
+        <result property="updateTime" column="update_time"  />
+        <result property="remark"     column="remark"       />
+    </resultMap>
+
+    <sql id="selectEduLiveMuteVo">
+        select m.mute_id, m.room_id, lr.room_name, m.user_id, m.student_id,
+               s.real_name as student_name, m.target_name, m.mute_reason,
+               m.start_time, m.end_time, m.status, m.create_by, m.create_time,
+               m.update_by, m.update_time, m.remark
+        from edu_live_mute m
+        left join edu_live_room lr on m.room_id = lr.room_id
+        left join edu_student s on m.student_id = s.student_id
+    </sql>
+
+    <select id="selectEduLiveMuteList" parameterType="EduLiveMute" resultMap="EduLiveMuteResult">
+        <include refid="selectEduLiveMuteVo"/>
+        <where>
+            <if test="roomId != null">and m.room_id = #{roomId}</if>
+            <if test="userId != null">and m.user_id = #{userId}</if>
+            <if test="studentId != null">and m.student_id = #{studentId}</if>
+            <if test="targetName != null and targetName != ''">and m.target_name like concat('%', #{targetName}, '%')</if>
+            <if test="status != null and status != ''">and m.status = #{status}</if>
+            <if test="params.beginStartTime != null and params.beginStartTime != ''">and m.start_time &gt;= #{params.beginStartTime}</if>
+            <if test="params.endStartTime != null and params.endStartTime != ''">and m.start_time &lt;= #{params.endStartTime}</if>
+            <if test="params.beginEndTime != null and params.beginEndTime != ''">and m.end_time &gt;= #{params.beginEndTime}</if>
+            <if test="params.endEndTime != null and params.endEndTime != ''">and m.end_time &lt;= #{params.endEndTime}</if>
+        </where>
+        order by m.create_time desc, m.mute_id desc
+    </select>
+
+    <select id="selectEduLiveMuteByMuteId" parameterType="Long" resultMap="EduLiveMuteResult">
+        <include refid="selectEduLiveMuteVo"/>
+        where m.mute_id = #{muteId}
+    </select>
+
+    <select id="selectActiveEduLiveMute" resultMap="EduLiveMuteResult">
+        <include refid="selectEduLiveMuteVo"/>
+        where m.room_id = #{roomId}
+          and m.status = '0'
+          and m.start_time &lt;= sysdate()
+          and (m.end_time is null or m.end_time &gt; sysdate())
+        <choose>
+            <when test="userId != null and studentId != null">
+                and (m.user_id = #{userId} or m.student_id = #{studentId})
+            </when>
+            <when test="userId != null">
+                and m.user_id = #{userId}
+            </when>
+            <when test="studentId != null">
+                and m.student_id = #{studentId}
+            </when>
+            <otherwise>
+                and 1 = 0
+            </otherwise>
+        </choose>
+        order by m.start_time desc, m.mute_id desc
+        limit 1
+    </select>
+
+    <insert id="insertEduLiveMute" parameterType="EduLiveMute" useGeneratedKeys="true" keyProperty="muteId">
+        insert into edu_live_mute
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="roomId != null">room_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="studentId != null">student_id,</if>
+            <if test="targetName != null and targetName != ''">target_name,</if>
+            <if test="muteReason != null and muteReason != ''">mute_reason,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="roomId != null">#{roomId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="studentId != null">#{studentId},</if>
+            <if test="targetName != null and targetName != ''">#{targetName},</if>
+            <if test="muteReason != null and muteReason != ''">#{muteReason},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduLiveMute" parameterType="EduLiveMute">
+        update edu_live_mute
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="roomId != null">room_id = #{roomId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="targetName != null">target_name = #{targetName},</if>
+            <if test="muteReason != null">mute_reason = #{muteReason},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where mute_id = #{muteId}
+    </update>
+
+    <update id="releaseEduLiveMute">
+        update edu_live_mute
+        set status = '1',
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where mute_id = #{muteId}
+    </update>
+
+    <delete id="deleteEduLiveMuteByMuteId" parameterType="Long">
+        delete from edu_live_mute where mute_id = #{muteId}
+    </delete>
+
+    <delete id="deleteEduLiveMuteByMuteIds" parameterType="Long">
+        delete from edu_live_mute where mute_id in
+        <foreach item="muteId" collection="array" open="(" separator="," close=")">
+            #{muteId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduVideoUploadRecordMapper">
+
+    <resultMap type="EduVideoUploadRecord" id="EduVideoUploadRecordResult">
+        <result property="uploadId"     column="upload_id"     />
+        <result property="videoId"      column="video_id"      />
+        <result property="videoName"    column="video_name"    />
+        <result property="originalName" column="original_name" />
+        <result property="fileName"     column="file_name"     />
+        <result property="fileUrl"      column="file_url"      />
+        <result property="fileSize"     column="file_size"     />
+        <result property="fileExt"      column="file_ext"      />
+        <result property="uploadStatus" column="upload_status" />
+        <result property="failReason"   column="fail_reason"   />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+    </resultMap>
+
+    <sql id="selectEduVideoUploadRecordVo">
+        select r.upload_id, r.video_id, v.video_name, r.original_name, r.file_name,
+               r.file_url, r.file_size, r.file_ext, r.upload_status, r.fail_reason,
+               r.create_by, r.create_time
+        from edu_video_upload_record r
+        left join edu_video v on r.video_id = v.video_id
+    </sql>
+
+    <select id="selectEduVideoUploadRecordList" parameterType="EduVideoUploadRecord" resultMap="EduVideoUploadRecordResult">
+        <include refid="selectEduVideoUploadRecordVo"/>
+        <where>
+            <if test="videoId != null">and r.video_id = #{videoId}</if>
+            <if test="originalName != null and originalName != ''">and r.original_name like concat('%', #{originalName}, '%')</if>
+            <if test="fileExt != null and fileExt != ''">and r.file_ext = #{fileExt}</if>
+            <if test="uploadStatus != null and uploadStatus != ''">and r.upload_status = #{uploadStatus}</if>
+            <if test="createBy != null and createBy != ''">and r.create_by like concat('%', #{createBy}, '%')</if>
+        </where>
+        order by r.create_time desc, r.upload_id desc
+    </select>
+
+    <select id="selectEduVideoUploadRecordByUploadId" parameterType="Long" resultMap="EduVideoUploadRecordResult">
+        <include refid="selectEduVideoUploadRecordVo"/>
+        where r.upload_id = #{uploadId}
+    </select>
+
+    <insert id="insertEduVideoUploadRecord" parameterType="EduVideoUploadRecord" useGeneratedKeys="true" keyProperty="uploadId">
+        insert into edu_video_upload_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="videoId != null">video_id,</if>
+            <if test="originalName != null and originalName != ''">original_name,</if>
+            <if test="fileName != null and fileName != ''">file_name,</if>
+            <if test="fileUrl != null and fileUrl != ''">file_url,</if>
+            <if test="fileSize != null">file_size,</if>
+            <if test="fileExt != null and fileExt != ''">file_ext,</if>
+            <if test="uploadStatus != null and uploadStatus != ''">upload_status,</if>
+            <if test="failReason != null and failReason != ''">fail_reason,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="videoId != null">#{videoId},</if>
+            <if test="originalName != null and originalName != ''">#{originalName},</if>
+            <if test="fileName != null and fileName != ''">#{fileName},</if>
+            <if test="fileUrl != null and fileUrl != ''">#{fileUrl},</if>
+            <if test="fileSize != null">#{fileSize},</if>
+            <if test="fileExt != null and fileExt != ''">#{fileExt},</if>
+            <if test="uploadStatus != null and uploadStatus != ''">#{uploadStatus},</if>
+            <if test="failReason != null and failReason != ''">#{failReason},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <delete id="deleteEduVideoUploadRecordByUploadIds" parameterType="Long">
+        delete from edu_video_upload_record where upload_id in
+        <foreach item="uploadId" collection="array" open="(" separator="," close=")">
+            #{uploadId}
+        </foreach>
+    </delete>
+</mapper>

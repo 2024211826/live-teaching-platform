@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduStudyRecordMapper">
+
+    <resultMap type="EduStudyRecord" id="EduStudyRecordResult">
+        <result property="recordId"      column="record_id"       />
+        <result property="studentId"     column="student_id"      />
+        <result property="studentName"   column="student_name"    />
+        <result property="courseId"      column="course_id"       />
+        <result property="courseName"    column="course_name"     />
+        <result property="lessonId"      column="lesson_id"       />
+        <result property="lessonName"    column="lesson_name"     />
+        <result property="studyDuration" column="study_duration"  />
+        <result property="progress"      column="progress"        />
+        <result property="lastPosition"  column="last_position"   />
+        <result property="isCompleted"   column="is_completed"    />
+        <result property="studyCount"    column="study_count"     />
+        <result property="lastStudyTime" column="last_study_time" />
+        <result property="createTime"    column="create_time"     />
+        <result property="updateTime"    column="update_time"     />
+    </resultMap>
+
+    <sql id="selectEduStudyRecordVo">
+        select r.record_id, r.student_id, s.real_name as student_name, r.course_id, c.course_name,
+               r.lesson_id, l.lesson_name, r.study_duration, r.progress, r.last_position,
+               r.is_completed, r.study_count, r.last_study_time, r.create_time, r.update_time
+        from edu_study_record r
+        left join edu_student s on r.student_id = s.student_id
+        left join edu_course c on r.course_id = c.course_id
+        left join edu_lesson l on r.lesson_id = l.lesson_id
+    </sql>
+
+    <select id="selectEduStudyRecordList" parameterType="EduStudyRecord" resultMap="EduStudyRecordResult">
+        <include refid="selectEduStudyRecordVo"/>
+        <where>
+            <if test="studentId != null">and r.student_id = #{studentId}</if>
+            <if test="courseId != null">and r.course_id = #{courseId}</if>
+            <if test="lessonId != null">and r.lesson_id = #{lessonId}</if>
+            <if test="isCompleted != null and isCompleted != ''">and r.is_completed = #{isCompleted}</if>
+        </where>
+        order by r.last_study_time desc, r.record_id desc
+    </select>
+
+    <select id="selectEduStudyRecordByRecordId" parameterType="Long" resultMap="EduStudyRecordResult">
+        <include refid="selectEduStudyRecordVo"/>
+        where r.record_id = #{recordId}
+    </select>
+
+    <select id="selectStudentIdsByRecordIds" parameterType="Long" resultType="java.lang.Long">
+        select distinct student_id
+        from edu_study_record
+        where record_id in
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </select>
+
+    <select id="selectEduStudyRecordByStudentLesson" resultMap="EduStudyRecordResult">
+        <include refid="selectEduStudyRecordVo"/>
+        where r.student_id = #{studentId} and r.lesson_id = #{lessonId}
+        limit 1
+    </select>
+
+    <select id="selectEduStudyRecordByStudentCourseWithoutLesson" resultMap="EduStudyRecordResult">
+        <include refid="selectEduStudyRecordVo"/>
+        where r.student_id = #{studentId} and r.course_id = #{courseId} and r.lesson_id is null
+        limit 1
+    </select>
+
+    <select id="selectStudentStudySummary" parameterType="Long" resultType="com.ruoyi.education.domain.vo.study.StudentStudySummaryVO">
+        select ifnull(sum(study_duration), 0) as totalStudyDuration,
+               count(1) as recordCount,
+               count(distinct course_id) as courseCount,
+               sum(case when is_completed = '1' then 1 else 0 end) as completedCount
+        from edu_study_record
+        where student_id = #{studentId}
+    </select>
+
+    <select id="selectCourseStudySummary" parameterType="Long" resultType="com.ruoyi.education.domain.vo.study.CourseStudySummaryVO">
+        select count(distinct student_id) as studentCount,
+               sum(case when is_completed = '1' then 1 else 0 end) as completedRecordCount,
+               count(distinct case when is_completed = '1' then student_id else null end) as completedStudentCount,
+               ifnull(avg(progress), 0) as avgProgress
+        from edu_study_record
+        where course_id = #{courseId}
+    </select>
+
+    <update id="updateStudentStudySummary" parameterType="Long">
+        update edu_student s
+        set s.total_study_time = (
+                select ifnull(floor(sum(r.study_duration) / 60), 0)
+                from edu_study_record r
+                where r.student_id = s.student_id
+            ),
+            s.update_time = sysdate()
+        where s.student_id = #{studentId}
+    </update>
+
+    <insert id="insertEduStudyRecord" parameterType="EduStudyRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into edu_study_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="studentId != null">student_id,</if>
+            <if test="courseId != null">course_id,</if>
+            <if test="lessonId != null">lesson_id,</if>
+            <if test="studyDuration != null">study_duration,</if>
+            <if test="progress != null">progress,</if>
+            <if test="lastPosition != null">last_position,</if>
+            <if test="isCompleted != null and isCompleted != ''">is_completed,</if>
+            <if test="studyCount != null">study_count,</if>
+            <if test="lastStudyTime != null">last_study_time,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="studentId != null">#{studentId},</if>
+            <if test="courseId != null">#{courseId},</if>
+            <if test="lessonId != null">#{lessonId},</if>
+            <if test="studyDuration != null">#{studyDuration},</if>
+            <if test="progress != null">#{progress},</if>
+            <if test="lastPosition != null">#{lastPosition},</if>
+            <if test="isCompleted != null and isCompleted != ''">#{isCompleted},</if>
+            <if test="studyCount != null">#{studyCount},</if>
+            <if test="lastStudyTime != null">#{lastStudyTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduStudyRecord" parameterType="EduStudyRecord">
+        update edu_study_record
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="lessonId != null">lesson_id = #{lessonId},</if>
+            <if test="studyDuration != null">study_duration = #{studyDuration},</if>
+            <if test="progress != null">progress = #{progress},</if>
+            <if test="lastPosition != null">last_position = #{lastPosition},</if>
+            <if test="isCompleted != null and isCompleted != ''">is_completed = #{isCompleted},</if>
+            <if test="studyCount != null">study_count = #{studyCount},</if>
+            <if test="lastStudyTime != null">last_study_time = #{lastStudyTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where record_id = #{recordId}
+    </update>
+
+    <delete id="deleteEduStudyRecordByRecordId" parameterType="Long">
+        delete from edu_study_record where record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteEduStudyRecordByRecordIds" parameterType="Long">
+        delete from edu_study_record where record_id in
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+</mapper>

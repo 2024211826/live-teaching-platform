@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduHomeworkMapper">
+
+    <resultMap type="EduHomework" id="EduHomeworkResult">
+        <result property="homeworkId" column="homework_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseName" column="course_name"/>
+        <result property="lessonId" column="lesson_id"/>
+        <result property="lessonName" column="lesson_name"/>
+        <result property="teacherId" column="teacher_id"/>
+        <result property="teacherName" column="teacher_name"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="attachmentUrl" column="attachment_url"/>
+        <result property="startTime" column="start_time"/>
+        <result property="deadline" column="deadline"/>
+        <result property="totalScore" column="total_score"/>
+        <result property="submitCount" column="submit_count"/>
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <sql id="selectEduHomeworkVo">
+        select h.homework_id, h.course_id, c.course_name, h.lesson_id, l.lesson_name,
+               h.teacher_id, t.real_name as teacher_name, h.title, h.content, h.attachment_url,
+               h.start_time, h.deadline, h.total_score, h.submit_count, h.status,
+               h.create_by, h.create_time, h.update_by, h.update_time, h.remark
+        from edu_homework h
+        left join edu_course c on h.course_id = c.course_id
+        left join edu_lesson l on h.lesson_id = l.lesson_id
+        left join edu_teacher t on h.teacher_id = t.teacher_id
+    </sql>
+
+    <select id="selectEduHomeworkList" parameterType="EduHomework" resultMap="EduHomeworkResult">
+        <include refid="selectEduHomeworkVo"/>
+        <where>
+            <if test="courseId != null">and h.course_id = #{courseId}</if>
+            <if test="lessonId != null">and h.lesson_id = #{lessonId}</if>
+            <if test="teacherId != null">and h.teacher_id = #{teacherId}</if>
+            <if test="title != null and title != ''">and h.title like concat('%', #{title}, '%')</if>
+            <if test="status != null and status != ''">and h.status = #{status}</if>
+        </where>
+        order by h.create_time desc, h.homework_id desc
+    </select>
+
+    <select id="selectEduHomeworkByHomeworkId" parameterType="Long" resultMap="EduHomeworkResult">
+        <include refid="selectEduHomeworkVo"/>
+        where h.homework_id = #{homeworkId}
+    </select>
+
+    <insert id="insertEduHomework" parameterType="EduHomework" useGeneratedKeys="true" keyProperty="homeworkId">
+        insert into edu_homework
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">course_id,</if>
+            <if test="lessonId != null">lesson_id,</if>
+            <if test="teacherId != null">teacher_id,</if>
+            <if test="title != null and title != ''">title,</if>
+            <if test="content != null">content,</if>
+            <if test="attachmentUrl != null">attachment_url,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="deadline != null">deadline,</if>
+            <if test="totalScore != null">total_score,</if>
+            <if test="submitCount != null">submit_count,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">#{courseId},</if>
+            <if test="lessonId != null">#{lessonId},</if>
+            <if test="teacherId != null">#{teacherId},</if>
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="content != null">#{content},</if>
+            <if test="attachmentUrl != null">#{attachmentUrl},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="deadline != null">#{deadline},</if>
+            <if test="totalScore != null">#{totalScore},</if>
+            <if test="submitCount != null">#{submitCount},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduHomework" parameterType="EduHomework">
+        update edu_homework
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="lessonId != null">lesson_id = #{lessonId},</if>
+            <if test="teacherId != null">teacher_id = #{teacherId},</if>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="attachmentUrl != null">attachment_url = #{attachmentUrl},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="deadline != null">deadline = #{deadline},</if>
+            <if test="totalScore != null">total_score = #{totalScore},</if>
+            <if test="submitCount != null">submit_count = #{submitCount},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where homework_id = #{homeworkId}
+    </update>
+
+    <update id="refreshEduHomeworkSubmitCount" parameterType="Long">
+        update edu_homework
+        set submit_count = (select count(1) from edu_homework_submit where homework_id = #{homeworkId}),
+            update_time = sysdate()
+        where homework_id = #{homeworkId}
+    </update>
+
+    <delete id="deleteEduHomeworkByHomeworkId" parameterType="Long">
+        delete from edu_homework where homework_id = #{homeworkId}
+    </delete>
+
+    <delete id="deleteEduHomeworkByHomeworkIds" parameterType="Long">
+        delete from edu_homework where homework_id in
+        <foreach item="homeworkId" collection="array" open="(" separator="," close=")">
+            #{homeworkId}
+        </foreach>
+    </delete>
+</mapper>

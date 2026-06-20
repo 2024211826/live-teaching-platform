@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduStatisticsMapper">
+
+    <select id="selectOverview" resultType="com.ruoyi.education.domain.vo.statistics.StatisticsOverviewVO">
+        select
+            (select count(1) from edu_student where status = '0') as studentCount,
+            (select count(1) from edu_teacher where status = '0') as teacherCount,
+            (select count(1) from edu_course) as courseCount,
+            (select count(1) from edu_course where status = '1') as publishedCourseCount,
+            (select count(1) from edu_live_room) as liveRoomCount,
+            (select count(1) from edu_live_room where status = 'living') as livingRoomCount,
+            (select count(1) from edu_live_room where date(start_time) = curdate()) as todayLiveCount,
+            (select count(1) from edu_course_enroll where status = '0' and (expire_time is null or expire_time &gt; sysdate())) as enrollCount,
+            (select ifnull(sum(study_duration), 0) from edu_study_record) as totalStudyDuration,
+            (select ifnull(sum(watch_duration), 0) from edu_live_record) as totalLiveWatchDuration,
+            (select ifnull(sum(total_viewers), 0) from edu_live_room) as totalLiveViewers
+    </select>
+
+    <select id="selectCourseStatistics" resultType="com.ruoyi.education.domain.vo.statistics.CourseStatisticsVO">
+        select c.course_id as courseId,
+               c.course_name as courseName,
+               t.real_name as teacherName,
+               c.status,
+               c.is_free as isFree,
+               c.view_count as viewCount,
+               ifnull(e.enrollCount, 0) as enrollCount,
+               ifnull(s.studyStudentCount, 0) as studyStudentCount,
+               ifnull(s.completedRecordCount, 0) as completedRecordCount,
+               ifnull(s.avgProgress, 0) as avgProgress,
+               ifnull(f.favoriteCount, 0) as favoriteCount,
+               ifnull(cm.commentCount, 0) as commentCount,
+               ifnull(cm.avgRating, 0) as avgRating
+        from edu_course c
+        left join edu_teacher t on c.teacher_id = t.teacher_id
+        left join (
+            select course_id, count(1) as enrollCount
+            from edu_course_enroll
+            where status = '0' and (expire_time is null or expire_time &gt; sysdate())
+            group by course_id
+        ) e on c.course_id = e.course_id
+        left join (
+            select course_id,
+                   count(distinct student_id) as studyStudentCount,
+                   sum(case when is_completed = '1' then 1 else 0 end) as completedRecordCount,
+                   avg(progress) as avgProgress
+            from edu_study_record
+            group by course_id
+        ) s on c.course_id = s.course_id
+        left join (
+            select course_id, count(1) as favoriteCount
+            from edu_course_favorite
+            group by course_id
+        ) f on c.course_id = f.course_id
+        left join (
+            select course_id, count(1) as commentCount, avg(rating) as avgRating
+            from edu_course_comment
+            where status = '0'
+            group by course_id
+        ) cm on c.course_id = cm.course_id
+        order by enrollCount desc, c.view_count desc, c.course_id desc
+        limit 20
+    </select>
+
+    <select id="selectLiveStatistics" resultType="com.ruoyi.education.domain.vo.statistics.LiveStatisticsVO">
+        select r.room_id as roomId,
+               r.room_name as roomName,
+               c.course_name as courseName,
+               t.real_name as teacherName,
+               r.status,
+               r.start_time as startTime,
+               r.current_viewers as currentViewers,
+               r.max_viewers as maxViewers,
+               r.total_viewers as totalViewers,
+               count(lr.record_id) as enterCount,
+               ifnull(sum(lr.watch_duration), 0) as totalWatchDuration,
+               ifnull(avg(case when lr.watch_duration &gt; 0 then lr.watch_duration else null end), 0) as avgWatchDuration
+        from edu_live_room r
+        left join edu_course c on r.course_id = c.course_id
+        left join edu_teacher t on r.teacher_id = t.teacher_id
+        left join edu_live_record lr on r.room_id = lr.room_id
+        group by r.room_id, r.room_name, c.course_name, t.real_name, r.status,
+                 r.start_time, r.current_viewers, r.max_viewers, r.total_viewers
+        order by r.start_time desc, r.room_id desc
+        limit 20
+    </select>
+
+    <select id="selectStudentStatistics" resultType="com.ruoyi.education.domain.vo.statistics.StudentStatisticsVO">
+        select s.student_id as studentId,
+               s.student_no as studentNo,
+               s.real_name as realName,
+               s.member_level as memberLevel,
+               s.status,
+               ifnull(e.enrollCount, 0) as enrollCount,
+               ifnull(sr.studyCourseCount, 0) as studyCourseCount,
+               ifnull(sr.completedCount, 0) as completedCount,
+               ifnull(sr.totalStudyDuration, 0) as totalStudyDuration,
+               ifnull(lr.totalWatchDuration, 0) as totalLiveWatchDuration
+        from edu_student s
+        left join (
+            select student_id, count(1) as enrollCount
+            from edu_course_enroll
+            where status = '0' and (expire_time is null or expire_time &gt; sysdate())
+            group by student_id
+        ) e on s.student_id = e.student_id
+        left join (
+            select student_id,
+                   count(distinct course_id) as studyCourseCount,
+                   sum(case when is_completed = '1' then 1 else 0 end) as completedCount,
+                   sum(study_duration) as totalStudyDuration
+            from edu_study_record
+            group by student_id
+        ) sr on s.student_id = sr.student_id
+        left join (
+            select student_id, sum(watch_duration) as totalWatchDuration
+            from edu_live_record
+            where student_id is not null
+            group by student_id
+        ) lr on s.student_id = lr.student_id
+        order by totalStudyDuration desc, enrollCount desc, s.student_id desc
+        limit 20
+    </select>
+
+    <select id="selectTeacherStatistics" resultType="com.ruoyi.education.domain.vo.statistics.TeacherStatisticsVO">
+        select t.teacher_id as teacherId,
+               t.teacher_no as teacherNo,
+               t.real_name as realName,
+               t.status,
+               ifnull(c.courseCount, 0) as courseCount,
+               ifnull(c.publishedCourseCount, 0) as publishedCourseCount,
+               ifnull(c.enrollCount, 0) as enrollCount,
+               ifnull(l.liveRoomCount, 0) as liveRoomCount,
+               ifnull(l.totalLiveViewers, 0) as totalLiveViewers,
+               ifnull(cm.avgRating, t.rating) as avgRating
+        from edu_teacher t
+        left join (
+            select c.teacher_id,
+                   count(distinct c.course_id) as courseCount,
+                   sum(case when c.status = '1' then 1 else 0 end) as publishedCourseCount,
+                   count(e.enroll_id) as enrollCount
+            from edu_course c
+            left join edu_course_enroll e on c.course_id = e.course_id
+                and e.status = '0' and (e.expire_time is null or e.expire_time &gt; sysdate())
+            group by c.teacher_id
+        ) c on t.teacher_id = c.teacher_id
+        left join (
+            select teacher_id,
+                   count(1) as liveRoomCount,
+                   sum(total_viewers) as totalLiveViewers
+            from edu_live_room
+            group by teacher_id
+        ) l on t.teacher_id = l.teacher_id
+        left join (
+            select c.teacher_id, avg(cm.rating) as avgRating
+            from edu_course c
+            inner join edu_course_comment cm on c.course_id = cm.course_id and cm.status = '0'
+            group by c.teacher_id
+        ) cm on t.teacher_id = cm.teacher_id
+        order by enrollCount desc, liveRoomCount desc, t.teacher_id desc
+        limit 20
+    </select>
+</mapper>

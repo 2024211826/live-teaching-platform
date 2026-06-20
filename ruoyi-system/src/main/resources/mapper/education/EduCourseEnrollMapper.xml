@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.education.mapper.EduCourseEnrollMapper">
+
+    <resultMap type="EduCourseEnroll" id="EduCourseEnrollResult">
+        <result property="enrollId"    column="enroll_id"    />
+        <result property="studentId"   column="student_id"   />
+        <result property="studentName" column="student_name" />
+        <result property="courseId"    column="course_id"    />
+        <result property="courseName"  column="course_name"  />
+        <result property="enrollType"  column="enroll_type"  />
+        <result property="status"      column="status"       />
+        <result property="expireTime"  column="expire_time"  />
+        <result property="createTime"  column="create_time"  />
+        <result property="updateTime"  column="update_time"  />
+    </resultMap>
+
+    <sql id="selectEduCourseEnrollVo">
+        select e.enroll_id, e.student_id, s.real_name as student_name,
+               e.course_id, c.course_name, e.enroll_type, e.status,
+               e.expire_time, e.create_time, e.update_time
+        from edu_course_enroll e
+        left join edu_student s on e.student_id = s.student_id
+        left join edu_course c on e.course_id = c.course_id
+    </sql>
+
+    <select id="selectEduCourseEnrollList" parameterType="EduCourseEnroll" resultMap="EduCourseEnrollResult">
+        <include refid="selectEduCourseEnrollVo"/>
+        <where>
+            <if test="studentId != null">and e.student_id = #{studentId}</if>
+            <if test="courseId != null">and e.course_id = #{courseId}</if>
+            <if test="enrollType != null and enrollType != ''">and e.enroll_type = #{enrollType}</if>
+            <if test="status != null and status != ''">and e.status = #{status}</if>
+        </where>
+        order by e.create_time desc, e.enroll_id desc
+    </select>
+
+    <select id="selectEduCourseEnrollByEnrollId" parameterType="Long" resultMap="EduCourseEnrollResult">
+        <include refid="selectEduCourseEnrollVo"/>
+        where e.enroll_id = #{enrollId}
+    </select>
+
+    <select id="selectEduCourseEnrollByStudentCourse" resultMap="EduCourseEnrollResult">
+        <include refid="selectEduCourseEnrollVo"/>
+        where e.student_id = #{studentId} and e.course_id = #{courseId}
+        limit 1
+    </select>
+
+    <insert id="insertEduCourseEnroll" parameterType="EduCourseEnroll" useGeneratedKeys="true" keyProperty="enrollId">
+        insert into edu_course_enroll
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="studentId != null">student_id,</if>
+            <if test="courseId != null">course_id,</if>
+            <if test="enrollType != null and enrollType != ''">enroll_type,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="expireTime != null">expire_time,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="studentId != null">#{studentId},</if>
+            <if test="courseId != null">#{courseId},</if>
+            <if test="enrollType != null and enrollType != ''">#{enrollType},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="expireTime != null">#{expireTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEduCourseEnroll" parameterType="EduCourseEnroll">
+        update edu_course_enroll
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="enrollType != null and enrollType != ''">enroll_type = #{enrollType},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="expireTime != null">expire_time = #{expireTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where enroll_id = #{enrollId}
+    </update>
+
+    <update id="updateEduCourseEnrollStatus">
+        update edu_course_enroll set status = #{status}, update_time = sysdate() where enroll_id = #{enrollId}
+    </update>
+
+    <update id="updateCourseStudentCount" parameterType="Long">
+        update edu_course c
+        set c.student_count = (select count(1) from edu_course_enroll e where e.course_id = c.course_id and e.status = '0' and (e.expire_time is null or e.expire_time &gt; sysdate())),
+            c.update_time = sysdate()
+        where c.course_id = #{courseId}
+    </update>
+
+    <update id="updateStudentCourseCount" parameterType="Long">
+        update edu_student s
+        set s.course_count = (select count(1) from edu_course_enroll e where e.student_id = s.student_id and e.status = '0' and (e.expire_time is null or e.expire_time &gt; sysdate())),
+            s.update_time = sysdate()
+        where s.student_id = #{studentId}
+    </update>
+
+    <delete id="deleteEduCourseEnrollByEnrollId" parameterType="Long">
+        delete from edu_course_enroll where enroll_id = #{enrollId}
+    </delete>
+
+    <delete id="deleteEduCourseEnrollByEnrollIds" parameterType="Long">
+        delete from edu_course_enroll where enroll_id in
+        <foreach item="enrollId" collection="array" open="(" separator="," close=")">
+            #{enrollId}
+        </foreach>
+    </delete>
+</mapper>
